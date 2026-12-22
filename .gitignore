@@ -1,0 +1,18 @@
+# secrets
+.env
+*.env
+RIPE_DATABASE KEY.txt
+RIPE*KEY*.txt
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.venv-wsl/
+venv/
+*.egg-info/
+
+# misc
+.pytest_cache/
+.DS_Store
+*.log
