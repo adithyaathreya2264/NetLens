@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NetLens</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #2a2f3a;
+    --text: #e6e9ef;
+    --muted: #8b93a3;
+    --accent: #4da3ff;
+    --anchor: #2d4a2f;
+    --anchor-border: #4caf50;
+    --diverge: #4a3a1f;
+    --diverge-border: #d9a441;
+    --error: #6b2b2b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2rem 1rem 4rem;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  main { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+  .subtitle { color: var(--muted); margin-top: 0; margin-bottom: 1.5rem; font-size: 0.9rem; }
+  form { display: flex; gap: 0.5rem; margin-bottom: 1rem; align-items: center; }
+  input[type=text] {
+    flex: 1;
+    padding: 0.6rem 0.8rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 1rem;
+  }
+  .probe-count-field {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  input[type=number] {
+    width: 3.5rem;
+    padding: 0.5rem 0.4rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 1rem;
+  }
+  button {
+    padding: 0.6rem 1.2rem;
+    background: var(--accent);
+    border: none;
+    border-radius: 6px;
+    color: #06121f;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .note {
+    font-size: 0.85rem;
+    color: var(--muted);
+    border-left: 3px solid var(--border);
+    padding: 0.5rem 0.8rem;
+    margin-bottom: 1.5rem;
+  }
+  #status { color: var(--muted); margin-bottom: 1rem; min-height: 1.2rem; }
+  #error {
+    display: none;
+    background: var(--error);
+    border-radius: 6px;
+    padding: 0.8rem 1rem;
+    margin-bottom: 1.5rem;
+  }
+  #summary {
+    display: none;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 1.5rem;
+    font-size: 1.05rem;
+  }
+  #results { display: none; }
+  .paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+  .path-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    overflow-x: auto;
+  }
+  .path-panel h2 { font-size: 1rem; margin-top: 0; }
+  .tier-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: var(--border);
+    color: var(--muted);
+    margin-left: 0.5rem;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { text-align: left; padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; }
+  tr.anchor-row { background: var(--anchor); }
+  tr.anchor-row td:first-child { border-left: 3px solid var(--anchor-border); }
+  tr.diverge-row { background: var(--diverge); }
+  tr.diverge-row td:first-child { border-left: 3px solid var(--diverge-border); }
+  .rtt-miss { color: var(--muted); }
+  .legend { display: flex; gap: 1rem; font-size: 0.8rem; color: var(--muted); margin: 0.75rem 0 1.5rem; }
+  .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .swatch { width: 0.7rem; height: 0.7rem; border-radius: 2px; display: inline-block; }
+  .summary-block {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 1.5rem;
+    font-size: 1.05rem;
+  }
+  #batch-results { display: none; }
+  .batch-entry { margin-bottom: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+  .batch-entry:first-child { border-top: none; padding-top: 0; }
+  .batch-entry h2.target-heading { font-size: 1.15rem; margin: 0 0 0.75rem; }
+  .batch-entry-error {
+    background: var(--error);
+    border-radius: 6px;
+    padding: 0.7rem 0.9rem;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>NetLens</h1>
+  <p class="subtitle">Compare the forward path to a target against its inferred return path.</p>
+
+  <form id="compare-form">
+    <input type="text" id="target" placeholder="example.com, or up to 5 comma-separated targets" required>
+    <label class="probe-count-field">
+      Vantage points
+      <input type="number" id="probe-count" min="1" max="5" value="3">
+    </label>
+    <button type="submit" id="submit-btn">Compare</button>
+  </form>
+
+  <p class="note">
+    The return path is measured from a RIPE Atlas probe near the target, tracing back toward this server.
+    It approximates the reverse route — it is <strong>not</strong> literally the path the same packets took back.
+    Enter multiple comma-separated targets (up to 5) to compare them side by side.
+  </p>
+
+  <div id="status"></div>
+  <div id="error"></div>
+
+  <div id="summary"></div>
+
+  <div id="results">
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--anchor-border)"></span> shared ASN (last common point)</span>
+      <span><span class="swatch" style="background:var(--diverge-border)"></span> where each path exits</span>
+    </div>
+    <div class="paths" id="paths">
+      <div class="path-panel">
+        <h2>Forward path</h2>
+        <table>
+          <thead><tr><th>#</th><th>IP</th><th>ASN</th><th>RTT (ms)</th></tr></thead>
+          <tbody id="forward-body"></tbody>
+        </table>
+      </div>
+      <!-- one .path-panel per return_paths[i] is injected here by JS -->
+    </div>
+  </div>
+
+  <div id="batch-results"></div>
+</main>
+
+<script>
+const form = document.getElementById('compare-form');
+const targetInput = document.getElementById('target');
+const probeCountInput = document.getElementById('probe-count');
+const submitBtn = document.getElementById('submit-btn');
+const statusEl = document.getElementById('status');
+const errorEl = document.getElementById('error');
+const summaryEl = document.getElementById('summary');
+const resultsEl = document.getElementById('results');
+const forwardBody = document.getElementById('forward-body');
+const pathsEl = document.getElementById('paths');
+const batchResultsEl = document.getElementById('batch-results');
+
+const TIER_LABELS = { same_asn: 'same-ASN probe', geo_fallback: 'geo-fallback probe', own_probe: 'your probe' };
+
+function formatRtt(rtts) {
+  return rtts.map(r => r === null ? '<span class="rtt-miss">*</span>' : r.toFixed(1)).join(' / ');
+}
+
+function renderHops(tbody, hops) {
+  tbody.innerHTML = '';
+  const rows = hops.map(h => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${h.hop}</td><td>${h.ip ?? '<span class="rtt-miss">*</span>'}</td><td>${h.asn ?? '<span class="rtt-miss">&mdash;</span>'}</td><td>${formatRtt(h.rtt_ms)}</td>`;
+    tbody.appendChild(tr);
+    return tr;
+  });
+  return rows;
+}
+
+function markDivergence(rows, hops, afterAsn, exitAsn) {
+  if (!afterAsn) return;
+  let lastAnchorIdx = -1;
+  hops.forEach((h, i) => { if (h.asn === afterAsn) lastAnchorIdx = i; });
+  hops.forEach((h, i) => {
+    if (h.asn === afterAsn) rows[i].classList.add('anchor-row');
+  });
+  for (let i = lastAnchorIdx + 1; i < hops.length; i++) {
+    if (hops[i].asn === exitAsn) {
+      rows[i].classList.add('diverge-row');
+      break;
+    }
+  }
+}
+
+function buildReturnPanel(entry, index) {
+  const panel = document.createElement('div');
+  panel.className = 'path-panel';
+  const tierLabel = TIER_LABELS[entry.probe_selection_tier] || entry.probe_selection_tier;
+  panel.innerHTML = `
+    <h2>Return path #${index + 1} <span class="tier-badge">${tierLabel} · probe ${entry.probe_id}</span></h2>
+    <table>
+      <thead><tr><th>#</th><th>IP</th><th>ASN</th><th>RTT (ms)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  `;
+  const tbody = panel.querySelector('tbody');
+  const rows = renderHops(tbody, entry.hops);
+  const dp = entry.alignment.divergence_point;
+  if (dp) markDivergence(rows, entry.hops, dp.after_asn, dp.return_exits_via);
+  return panel;
+}
+
+function clearReturnPanels() {
+  pathsEl.querySelectorAll('.path-panel:not(:first-child)').forEach(el => el.remove());
+}
+
+function buildForwardPanel(hops) {
+  const panel = document.createElement('div');
+  panel.className = 'path-panel';
+  panel.innerHTML = `
+    <h2>Forward path</h2>
+    <table>
+      <thead><tr><th>#</th><th>IP</th><th>ASN</th><th>RTT (ms)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  `;
+  const rows = renderHops(panel.querySelector('tbody'), hops);
+  return { panel, rows };
+}
+
+function renderCompareResult(data) {
+  const container = document.createElement('div');
+
+  const summaryDiv = document.createElement('div');
+  summaryDiv.className = 'summary-block';
+  summaryDiv.textContent = data.return_paths.length > 1
+    ? `${data.summary} (shown: best of ${data.return_paths.length} probes — see each panel below for its own comparison.)`
+    : data.summary;
+  container.appendChild(summaryDiv);
+
+  const legend = document.createElement('div');
+  legend.className = 'legend';
+  legend.innerHTML = `
+    <span><span class="swatch" style="background:var(--anchor-border)"></span> shared ASN (last common point)</span>
+    <span><span class="swatch" style="background:var(--diverge-border)"></span> where each path exits</span>
+  `;
+  container.appendChild(legend);
+
+  const paths = document.createElement('div');
+  paths.className = 'paths';
+
+  const { panel: forwardPanel, rows: forwardRows } = buildForwardPanel(data.forward_path);
+  const bestDp = data.alignment.divergence_point;
+  if (bestDp) markDivergence(forwardRows, data.forward_path, bestDp.after_asn, bestDp.forward_exits_via);
+  paths.appendChild(forwardPanel);
+
+  data.return_paths.forEach((entry, i) => paths.appendChild(buildReturnPanel(entry, i)));
+
+  container.appendChild(paths);
+  return container;
+}
+
+function reset() {
+  errorEl.style.display = 'none';
+  summaryEl.style.display = 'none';
+  resultsEl.style.display = 'none';
+  statusEl.textContent = '';
+  clearReturnPanels();
+  batchResultsEl.innerHTML = '';
+  batchResultsEl.style.display = 'none';
+}
+
+async function runSingle(target, probes) {
+  statusEl.textContent = probes > 1
+    ? `Running forward traceroute and requesting RIPE Atlas measurements from ${probes} probes — this can take up to a minute...`
+    : 'Running forward traceroute and requesting a RIPE Atlas measurement — this can take up to a minute...';
+
+  const resp = await fetch(`/compare?target=${encodeURIComponent(target)}&probes=${probes}`);
+  const data = await resp.json();
+  statusEl.textContent = '';
+
+  if (!resp.ok) {
+    errorEl.textContent = data.detail || `Request failed (HTTP ${resp.status})`;
+    errorEl.style.display = 'block';
+    return;
+  }
+
+  summaryEl.textContent = data.return_paths.length > 1
+    ? `${data.summary} (shown: best of ${data.return_paths.length} probes — see each panel below for its own comparison.)`
+    : data.summary;
+  summaryEl.style.display = 'block';
+
+  const forwardRows = renderHops(forwardBody, data.forward_path);
+  const bestDp = data.alignment.divergence_point;
+  if (bestDp) markDivergence(forwardRows, data.forward_path, bestDp.after_asn, bestDp.forward_exits_via);
+
+  data.return_paths.forEach((entry, i) => {
+    pathsEl.appendChild(buildReturnPanel(entry, i));
+  });
+
+  resultsEl.style.display = 'block';
+}
+
+async function runBatch(targets, probes) {
+  statusEl.textContent = `Comparing ${targets.length} targets (up to ${probes} probe(s) each) — this can take a while...`;
+
+  const resp = await fetch(`/compare/batch?targets=${encodeURIComponent(targets.join(','))}&probes=${probes}`);
+  const data = await resp.json();
+  statusEl.textContent = '';
+
+  if (!resp.ok) {
+    errorEl.textContent = data.detail || `Request failed (HTTP ${resp.status})`;
+    errorEl.style.display = 'block';
+    return;
+  }
+
+  data.results.forEach(entry => {
+    const section = document.createElement('section');
+    section.className = 'batch-entry';
+
+    const heading = document.createElement('h2');
+    heading.className = 'target-heading';
+    heading.textContent = entry.target;
+    section.appendChild(heading);
+
+    if (entry.error) {
+      const err = document.createElement('div');
+      err.className = 'batch-entry-error';
+      err.textContent = entry.error.detail;
+      section.appendChild(err);
+    } else {
+      section.appendChild(renderCompareResult(entry.result));
+    }
+
+    batchResultsEl.appendChild(section);
+  });
+
+  batchResultsEl.style.display = 'block';
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const targets = targetInput.value.split(',').map(t => t.trim()).filter(Boolean).slice(0, 5);
+  if (targets.length === 0) return;
+  const probes = Math.min(5, Math.max(1, parseInt(probeCountInput.value, 10) || 1));
+
+  reset();
+  submitBtn.disabled = true;
+
+  try {
+    if (targets.length === 1) {
+      await runSingle(targets[0], probes);
+    } else {
+      await runBatch(targets, probes);
+    }
+  } catch (err) {
+    statusEl.textContent = '';
+    errorEl.textContent = 'Request failed: ' + err.message;
+    errorEl.style.display = 'block';
+  } finally {
+    submitBtn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
