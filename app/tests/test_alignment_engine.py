@@ -6,8 +6,6 @@ from app.services.alignment_engine import AlignedHop, align_paths, generate_summ
 
 
 def test_alignment_engine_has_zero_non_stdlib_imports():
-    """Guardrail: the alignment engine must stay decoupled from Atlas/traceroute/FastAPI
-    code so it can be extracted and reused standalone (see contrib/reverse-traceroute-align/)."""
     source = (Path(__file__).parent.parent / "services" / "alignment_engine.py").read_text()
     tree = ast.parse(source)
     imported_modules = set()
