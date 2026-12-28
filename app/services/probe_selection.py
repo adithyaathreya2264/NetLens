@@ -48,10 +48,6 @@ def select_probes(
     count: int = 1,
     own_probe: ProbeCandidate | None = None,
 ) -> list[ProbeSelection]:
-    """Fill up to `count` probes: the user's own probe first (if connected), then
-    same-ASN candidates, then nearest geo-fallback candidates for any remaining
-    slots. Returns fewer than `count` if not enough connected candidates exist —
-    never pads or duplicates."""
     selections: list[ProbeSelection] = []
     chosen_ids: set[int] = set()
 
