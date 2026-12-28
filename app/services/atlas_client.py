@@ -80,9 +80,6 @@ class AtlasClient:
 
 
 def group_results_by_probe(results: list[dict]) -> dict[int, dict]:
-    """Map probe id -> its result entry. A multi-probe measurement's results list
-    interleaves entries from all requested probes; a probe that never responded
-    simply has no entry here rather than raising."""
     return {entry["prb_id"]: entry for entry in results if "prb_id" in entry}
 
 
