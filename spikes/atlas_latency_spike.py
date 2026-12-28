@@ -1,11 +1,3 @@
-"""
-Phase 0 spike: measure real RIPE Atlas one-off traceroute turnaround time
-and credit cost, to decide sync vs. async design for /compare.
-
-Usage:
-    .venv/Scripts/python.exe spikes/atlas_latency_spike.py [target] [runs]
-"""
-
 import sys
 import time
 
