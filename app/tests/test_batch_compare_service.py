@@ -5,8 +5,6 @@ from app.services.compare_service import CompareError
 
 
 def fake_run_compare_factory(behavior: dict):
-    """behavior maps target -> either a result dict or an Exception instance to raise."""
-
     def fake_run_compare(target, *, probe_count=1, asn_service=None, atlas_client=None):
         outcome = behavior[target]
         if isinstance(outcome, Exception):
